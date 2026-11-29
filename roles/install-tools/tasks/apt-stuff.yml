@@ -61,6 +61,7 @@
       - golang-go
       - ruby
       - ruby-dev
+      - libreadline-dev
       - build-essential
       - dconf-cli
       - xclip
