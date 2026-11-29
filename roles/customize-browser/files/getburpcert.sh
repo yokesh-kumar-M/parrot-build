@@ -21,19 +21,23 @@ if [ -n "$burp" ] && [ -n "$java_bin" ]; then
     echo "[*] Found Burp Suite Jar: $burp"
     echo "[*] Using Java binary: $java_bin"
     
-    # Start Burp headlessly in background. It automatically listens on port 8080
-    timeout 45 "$java_bin" -Djava.awt.headless=true -jar "$burp" --headless < <(echo y) &
+    # Start Burp headlessly in background. It automatically listens on port 8080.
+    # Send 'y' to accept the EULA, then an empty newline to select Community Edition.
+    timeout 60 "$java_bin" -Djava.awt.headless=true -jar "$burp" < <(printf 'y\n\n') &
+    burp_pid=$!
     
     # Loop and check if the port is open and we can download the certificate
     echo "[*] Waiting for Burp Suite web server to start up..."
-    for i in {1..15}; do
+    for i in {1..25}; do
         if curl -sf http://localhost:8080/cert -o /tmp/cacert.der; then
             echo "[+] Successfully downloaded Burp Suite CA Certificate!"
+            kill "$burp_pid" 2>/dev/null || true
             exit 0
         fi
         sleep 2
     done
     
+    kill "$burp_pid" 2>/dev/null || true
     echo "[-] Error: Failed to retrieve Burp Suite CA Certificate (Timeout)."
     exit 1
 else
