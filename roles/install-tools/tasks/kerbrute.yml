@@ -1,4 +1,10 @@
 ---
 - name: "install Kerbrute"
-  shell: go install github.com/ropnop/kerbrute@master
+  ansible.builtin.command:
+    cmd: go install github.com/ropnop/kerbrute@master
+    creates: "{{ real_user_home }}/go/bin/kerbrute"
+  environment:
+    HOME: "{{ real_user_home }}"
+  become: true
+  become_user: "{{ real_user }}"
 

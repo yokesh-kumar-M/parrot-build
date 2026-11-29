@@ -35,8 +35,21 @@
     - { repo: "carlospolop/PEASS-ng",  regex: "winPEASx64.exe", location: "/opt/peas" }
     - { repo: "WithSecureLabs/chainsaw",  regex: "chainsaw_x86_64-unknown-linux-gnu.tar.gz", location: "/opt/" }
     - { repo: "SpecterOps/BloodHound-Legacy", regex: "BloodHound-linux-x64.zip", location: "/opt/" }
-  async: 45
+  async: 120
   poll: 0
+  register: github_download_jobs
+  become: true
+  become_method: sudo
+
+- name: "Wait for github release downloads to complete"
+  ansible.builtin.async_status:
+    jid: "{{ item.ansible_job_id }}"
+  register: github_download_results
+  until: github_download_results.finished
+  retries: 40
+  delay: 3
+  loop: "{{ github_download_jobs.results }}"
+  when: item.ansible_job_id is defined
   become: true
   become_method: sudo
 
@@ -45,3 +58,4 @@
     path: "{{ build_dir.path }}"
     state: absent
   when: build_dir.path is defined
+  become: true

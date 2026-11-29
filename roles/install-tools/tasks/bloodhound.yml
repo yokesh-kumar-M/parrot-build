@@ -1,4 +1,12 @@
 ---
+- name: "Add user to docker group"
+  ansible.builtin.user:
+    name: "{{ real_user }}"
+    groups: docker
+    append: true
+  when: real_user != 'root'
+  become: true
+
 - name: "Creating Directories"
   file:
     path: "{{ item }}"
@@ -38,12 +46,18 @@
 
 # There probably is a better way to do this...
 - name: "Grab Bloodhound Password"
-  shell: 'cd /opt/bloodhound/server; docker compose logs bloodhound | grep -oP "Password Set To:\s+\K[\S]+"'
+  shell: 'docker compose logs bloodhound | grep -oP "Password Set To:\s+\K[\S]+" | tail -n 1'
+  args:
+    chdir: "/opt/bloodhound/server"
   register: bloodhound_password
+  changed_when: false
+  failed_when: false
   become: true
 
 - name: "Create file with bloodhound password"
   copy:
-    content: "username: admin\npassword: {{ bloodhound_password.stdout }}"
+    content: "username: admin\npassword: {{ bloodhound_password.stdout }}\n"
     dest: "/opt/bloodhound/server/initial-password.txt"
+    mode: '0640'
+  when: bloodhound_password.stdout is defined and bloodhound_password.stdout | length > 0
   become: true

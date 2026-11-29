@@ -27,7 +27,7 @@ if [ -n "$burp" ] && [ -n "$java_bin" ]; then
     # Loop and check if the port is open and we can download the certificate
     echo "[*] Waiting for Burp Suite web server to start up..."
     for i in {1..15}; do
-        if curl -s http://localhost:8080/cert -o /tmp/cacert.der; then
+        if curl -sf http://localhost:8080/cert -o /tmp/cacert.der; then
             echo "[+] Successfully downloaded Burp Suite CA Certificate!"
             exit 0
         fi

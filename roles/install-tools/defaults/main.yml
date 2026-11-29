@@ -7,4 +7,4 @@
 # build for), so we pin a known-good Debian release here by default.
 # Set this to "" to fall back to the auto-detected
 # ansible_facts['distribution_release'] on a pure Debian host.
-distribution: "bookworm"
+distribution: "trixie"

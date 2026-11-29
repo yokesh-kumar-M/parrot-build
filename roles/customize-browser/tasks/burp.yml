@@ -51,6 +51,8 @@
 - name: "Convert DER Certificate to PEM format"
   ansible.builtin.command:
     cmd: openssl x509 -inform der -in /tmp/cacert.der -out /tmp/BurpSuiteCA.crt
+  become: true
+  become_user: "{{ real_user }}"
   when: burp_cert.stat.exists == False
 
 - name: "Copying CA Certificate to /usr/local/share/ca-certificates"

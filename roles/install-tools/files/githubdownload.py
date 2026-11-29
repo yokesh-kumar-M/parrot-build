@@ -18,7 +18,7 @@ def get_github_latest(repo):
     Get the latest release metadata from Github, returns json.
     """
     url = f"https://api.github.com/repos/{repo}/releases/latest"
-    response = requests.get(url)
+    response = requests.get(url, headers={"User-Agent": "parrot-build"}, timeout=30)
     response.raise_for_status()
     return response.json()
 
@@ -41,54 +41,57 @@ def get_http_binary_file(url):
     Get the binary file from the url. 
     Returns: the binary file in a BytesIO Object.
     """
-    response = requests.get(url)
+    response = requests.get(url, headers={"User-Agent": "parrot-build"}, timeout=120)
     response.raise_for_status()
     return io.BytesIO(response.content)
 
-def get_gzip_name(compressed_data):
+def get_gzip_name(compressed_data, fallback_url=""):
     """
-    Get the name of the file inside the gzip file.
-    Returns: The name of the file. 
+    Get the name of the file inside the gzip file, falling back to the URL
+    basename when the gzip FNAME header flag is absent.
     """
-    try:
-        gzip_header = compressed_data.getvalue()[:10]
-        if gzip_header.startswith(b"\x1f\x8b"):
-            name = compressed_data.getvalue()[10:].split(b'\x00', 1)[0].decode("utf-8")
-            return name        
-        raise Exception("Unable to identify compression type")
-    except Exception as e:
-        raise Exception(e)
+    raw = compressed_data.getvalue()
+    if len(raw) >= 10 and raw.startswith(b"\x1f\x8b"):
+        flags = raw[3]
+        if flags & 0x08:  # FNAME flag set
+            pos = 10
+            if flags & 0x04:  # FEXTRA
+                xlen = int.from_bytes(raw[pos:pos + 2], "little")
+                pos += 2 + xlen
+            name_bytes = raw[pos:].split(b"\x00", 1)[0]
+            if name_bytes:
+                return name_bytes.decode("utf-8", errors="replace")
+        if fallback_url:
+            base = fallback_url.split("/")[-1]
+            return base[:-3] if base.endswith(".gz") else base
+    raise Exception("Unable to identify compression type")
      
-def extract_gz(compressed_data, output_directory, name=None):
+def extract_gz(compressed_data, output_directory, name=None, fallback_url=""):
     """
     Extract the gzip file.
     Returns: Nothing
     """
-    try:
-        if not name:
-            name = get_gzip_name(compressed_data)
-        with gzip.open(compressed_data, "rb") as gz:
-            with open(output_directory + "/" + name, "wb") as f_out:
-                f_out.write(gz.read())
-    except Exception as e:
-        raise Exception(e)
+    if not name:
+        name = get_gzip_name(compressed_data, fallback_url)
+    out_path = os.path.join(output_directory, name)
+    with gzip.open(compressed_data, "rb") as gz:
+        with open(out_path, "wb") as f_out:
+            f_out.write(gz.read())
+    if not out_path.endswith(".exe"):
+        os.chmod(out_path, 0o755)
 
 def extract_tar(compressed_data, out_file):
     """
     Extract the tar file from the gzip file.
     Returns: Nothing
     """
-    try:
-        gzip_header = compressed_data.getvalue()[:10]
-        if gzip_header.startswith(b"\x1f\x8b"):
-            with gzip.open(compressed_data, "rb") as gz:
-                with tarfile.open(fileobj=gz, mode="r:gz") as tar:
-                    tar.extractall(path=out_file)    
-                    return
-        else:
-            raise Exception("Unable to identify compression type")
-    except Exception as e:
-        raise Exception(e)
+    gzip_header = compressed_data.getvalue()[:10]
+    if gzip_header.startswith(b"\x1f\x8b"):
+        compressed_data.seek(0)
+        with tarfile.open(fileobj=compressed_data, mode="r:gz") as tar:
+            tar.extractall(path=out_file)
+            return
+    raise Exception("Unable to identify compression type")
 
 def extract_zip(compressed_data, out_file):
     """
@@ -121,15 +124,18 @@ def get_github_release(repo, regex, output_directory, name=None):
         if url.endswith(".tar.gz"):
             extract_tar(f_bytes, output_directory)
         elif url.endswith(".gz"):
-            extract_gz(f_bytes, output_directory, name)
+            extract_gz(f_bytes, output_directory, name, fallback_url=url)
         elif url.endswith(".zip"):
             extract_zip(f_bytes, output_directory)
         else:
             if not name:
                 # If no name is provided, use the name from the url.
                 name = url.split("/")[-1]
-            with open(output_directory + "/" + name, "wb") as f_out:
-                f_out.write(f_bytes.read())   
+            out_path = os.path.join(output_directory, name)
+            with open(out_path, "wb") as f_out:
+                f_out.write(f_bytes.read())
+            if out_path.endswith(".sh"):
+                os.chmod(out_path, 0o755)
     except Exception as e:
         raise Exception(e)
 

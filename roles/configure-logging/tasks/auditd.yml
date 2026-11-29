@@ -38,8 +38,6 @@
     - { "path":"/etc/laurel" }
   become: true
   become_method: sudo
-  async: 15
-  poll: 0
 
 - name: "Copy laurel/config.toml to /etc/laurel/config.toml"
   copy:
@@ -85,6 +83,43 @@
   become: true
   become_method: sudo
   
+- name: "Ensure systemd drop-in directory for auditd exists"
+  ansible.builtin.file:
+    path: /etc/systemd/system/auditd.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  become: true
+  become_method: sudo
+
+- name: "Allow manual restart for auditd via systemd drop-in"
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/auditd.service.d/override.conf
+    content: |
+      [Unit]
+      RefuseManualStop=no
+    owner: root
+    group: root
+    mode: '0644'
+  register: auditd_override
+  become: true
+  become_method: sudo
+
+- name: "Reload systemd if auditd override changed"
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: auditd_override.changed
+  become: true
+  become_method: sudo
+
+- name: "Load audit rules"
+  ansible.builtin.command: augenrules --load
+  changed_when: false
+  failed_when: false
+  become: true
+  become_method: sudo
+
 - name: "Restart auditd"
   service:
     name: auditd

@@ -47,8 +47,10 @@ else
     echo -e "\e[1;32m[+] Ansible is already installed.\e[0m"
 fi
 
-# Run the playbook
+# Run the playbook as root (preserving user session env vars for dconf/GUI)
+# main.yml resolves SUDO_USER back to the invoking non-root user.
 echo -e "\e[1;32m[+] Starting Parrot Customization Playbook...\e[0m"
-ansible-playbook main.yml
+ANSIBLE_BIN="$(command -v ansible-playbook)"
+sudo --preserve-env=LANG,LC_ALL,DISPLAY,XDG_RUNTIME_DIR,DBUS_SESSION_BUS_ADDRESS "$ANSIBLE_BIN" main.yml
 
 echo -e "\e[1;32m[+] Bootstrap completed successfully!\e[0m"

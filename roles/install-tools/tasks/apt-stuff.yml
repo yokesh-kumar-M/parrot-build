@@ -5,7 +5,12 @@
   become_method: sudo
 
 - name: "Upgrade all packages"
-  apt: upgrade=yes force_apt_get=yes
+  apt:
+    upgrade: safe
+    force_apt_get: true
+    dpkg_options: 'force-confdef,force-confold'
+  environment:
+    DEBIAN_FRONTEND: noninteractive
   become: true
   become_method: sudo
 
@@ -44,7 +49,7 @@
     name:
       - jq
       - pipx
-      - ntpdate
+      - ntpsec-ntpdate
       - flameshot
       - exiftool
       - rsyslog
@@ -52,11 +57,14 @@
       - curl
       - gh
       - python3-debian
+      - python3-requests
       - golang-go
       - ruby
       - ruby-dev
       - build-essential
       - dconf-cli
+      - xclip
+      - openssl
     state: latest
   become: true
   become_method: sudo
@@ -100,7 +108,12 @@
   become_method: sudo
 
 - name: "Upgrade all packages"
-  apt: upgrade=yes force_apt_get=yes
+  apt:
+    upgrade: safe
+    force_apt_get: true
+    dpkg_options: 'force-confdef,force-confold'
+  environment:
+    DEBIAN_FRONTEND: noninteractive
   become: true
   become_method: sudo
 
