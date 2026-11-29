@@ -66,6 +66,7 @@
       - dconf-cli
       - xclip
       - openssl
+      - xvfb
     state: latest
   become: true
   become_method: sudo
