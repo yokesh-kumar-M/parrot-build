@@ -25,11 +25,11 @@ if [ -n "$burp" ] && [ -n "$java_bin" ]; then
     # to initialize its proxy listener on 127.0.0.1:8080; -Djava.awt.headless=true prevents
     # the proxy from starting. Keep stdin open after sending 'y\n\n' for EULA + Community Edition.
     if [ -n "${DISPLAY:-}" ]; then
-        { printf 'y\n\n'; sleep 60; } | timeout 60 "$java_bin" -jar "$burp" >/tmp/burp_startup.log 2>&1 &
+        { printf 'y\n\n'; sleep 60; } | timeout 60 "$java_bin" -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
     elif command -v xvfb-run &>/dev/null; then
-        { printf 'y\n\n'; sleep 60; } | timeout 60 xvfb-run -a "$java_bin" -jar "$burp" >/tmp/burp_startup.log 2>&1 &
+        { printf 'y\n\n'; sleep 60; } | timeout 60 xvfb-run -a "$java_bin" -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
     else
-        { printf 'y\n\n'; sleep 60; } | timeout 60 "$java_bin" -Djava.awt.headless=true -jar "$burp" >/tmp/burp_startup.log 2>&1 &
+        { printf 'y\n\n'; sleep 60; } | timeout 60 "$java_bin" -Djava.awt.headless=true -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
     fi
     burp_pid=$!
     
@@ -46,6 +46,7 @@ if [ -n "$burp" ] && [ -n "$java_bin" ]; then
     
     kill "$burp_pid" 2>/dev/null || true
     echo "[-] Error: Failed to retrieve Burp Suite CA Certificate (Timeout)."
+    tail -n 20 /tmp/burp_startup.log 2>/dev/null || true
     exit 1
 else
     echo "[-] Error: Could not locate Burp Suite or Java."
