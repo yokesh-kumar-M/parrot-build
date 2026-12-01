@@ -21,13 +21,17 @@ if [ -n "$burp" ] && [ -n "$java_bin" ]; then
     echo "[*] Found Burp Suite Jar: $burp"
     echo "[*] Using Java binary: $java_bin"
     
-    # Start Burp in background. Use xvfb-run unconditionally when available so we don't
-    # hit X11 XAUTHORITY permission errors under sudo/become_user.
-    # Keep stdin open after sending 'y\n\n' for EULA + Community Edition.
+    # Step 1: Accept the EULA in console mode so ~/.java/.userPrefs/burp/prefs.xml
+    # records the current EULA version (avoids a blocking GUI EULA dialog in Xvfb).
+    echo "[*] Accepting Burp Suite EULA..."
+    { printf 'y\n\n'; sleep 3; } | timeout 15 "$java_bin" -Djava.awt.headless=true -jar "$burp" >/tmp/burp_eula.log 2>&1 || true
+
+    # Step 2: Start Burp with xvfb-run and --use-defaults so it skips the project wizard
+    # and binds the proxy listener on 127.0.0.1:8080.
     if command -v xvfb-run &>/dev/null; then
-        { printf 'y\n\n'; sleep 60; } | timeout 60 xvfb-run -a "$java_bin" -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
+        xvfb-run -a "$java_bin" -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
     elif [ -n "${DISPLAY:-}" ]; then
-        { printf 'y\n\n'; sleep 60; } | timeout 60 "$java_bin" -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
+        "$java_bin" -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
     else
         { printf 'y\n\n'; sleep 60; } | timeout 60 "$java_bin" -Djava.awt.headless=true -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
     fi
