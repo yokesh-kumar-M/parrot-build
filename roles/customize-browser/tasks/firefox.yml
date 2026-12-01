@@ -1,3 +1,8 @@
+- name: "Check if BurpSuiteCA.crt is present"
+  ansible.builtin.stat:
+    path: /usr/local/share/ca-certificates/BurpSuiteCA.crt
+  register: burp_ca_installed
+
 - name: "Ensure Firefox policies directory exists"
   ansible.builtin.file:
     path: /etc/firefox/policies

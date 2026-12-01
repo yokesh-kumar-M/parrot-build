@@ -44,16 +44,23 @@
 - name: "Executing bash script to Download CA Certificate"
   shell:
     /tmp/getburpcert.sh
+  register: burp_cert_download
+  failed_when: false
   become: true
   become_user: "{{ real_user }}"
   when: burp_cert.stat.exists == False
+
+- name: "Warn if Burp CA certificate could not be fetched automatically"
+  ansible.builtin.debug:
+    msg: "Burp Suite CA cert could not be auto-fetched headlessly (Burp 2026 requires interactive first-run wizard). Continuing; you can export it manually from http://127.0.0.1:8080/cert after launching Burp."
+  when: burp_cert.stat.exists == False and (burp_cert_download.rc | default(1)) != 0
 
 - name: "Convert DER Certificate to PEM format"
   ansible.builtin.command:
     cmd: openssl x509 -inform der -in /tmp/cacert.der -out /tmp/BurpSuiteCA.crt
   become: true
   become_user: "{{ real_user }}"
-  when: burp_cert.stat.exists == False
+  when: burp_cert.stat.exists == False and (burp_cert_download.rc | default(1)) == 0
 
 - name: "Copying CA Certificate to /usr/local/share/ca-certificates"
   copy:
@@ -64,13 +71,13 @@
     mode: 0644
   become: true
   become_method: sudo
-  when: burp_cert.stat.exists == False
+  when: burp_cert.stat.exists == False and (burp_cert_download.rc | default(1)) == 0
 
 - name: "Update CA Certificates"
   ansible.builtin.command: update-ca-certificates
   become: true
   become_method: sudo
-  when: burp_cert.stat.exists == False
+  when: burp_cert.stat.exists == False and (burp_cert_download.rc | default(1)) == 0
 
 - name: Create directory for Burp Suite extras
   ansible.builtin.file:

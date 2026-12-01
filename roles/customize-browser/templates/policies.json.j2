@@ -1,8 +1,10 @@
 {
   "policies": {
+{% if burp_ca_installed.stat.exists | default(false) %}
     "Certificates": {
       "Install": ["/usr/local/share/ca-certificates/BurpSuiteCA.crt"]
     },
+{% endif %}
     "DisableAppUpdate": true,
     "DisplayBookmarksToolbar": true,
     "NoDefaultBookmarks": true,
