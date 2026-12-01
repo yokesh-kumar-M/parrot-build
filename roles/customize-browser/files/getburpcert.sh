@@ -21,13 +21,13 @@ if [ -n "$burp" ] && [ -n "$java_bin" ]; then
     echo "[*] Found Burp Suite Jar: $burp"
     echo "[*] Using Java binary: $java_bin"
     
-    # Start Burp in background. Burp Community Edition requires a display (real or Xvfb)
-    # to initialize its proxy listener on 127.0.0.1:8080; -Djava.awt.headless=true prevents
-    # the proxy from starting. Keep stdin open after sending 'y\n\n' for EULA + Community Edition.
-    if [ -n "${DISPLAY:-}" ]; then
-        { printf 'y\n\n'; sleep 60; } | timeout 60 "$java_bin" -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
-    elif command -v xvfb-run &>/dev/null; then
+    # Start Burp in background. Use xvfb-run unconditionally when available so we don't
+    # hit X11 XAUTHORITY permission errors under sudo/become_user.
+    # Keep stdin open after sending 'y\n\n' for EULA + Community Edition.
+    if command -v xvfb-run &>/dev/null; then
         { printf 'y\n\n'; sleep 60; } | timeout 60 xvfb-run -a "$java_bin" -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
+    elif [ -n "${DISPLAY:-}" ]; then
+        { printf 'y\n\n'; sleep 60; } | timeout 60 "$java_bin" -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
     else
         { printf 'y\n\n'; sleep 60; } | timeout 60 "$java_bin" -Djava.awt.headless=true -jar "$burp" --use-defaults >/tmp/burp_startup.log 2>&1 &
     fi
