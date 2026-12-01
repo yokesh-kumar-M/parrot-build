@@ -39,9 +39,9 @@
 - name: "Wait for bloodhound to be up"
   wait_for:
     host: "localhost"
-    port: 7474
-    delay: 10
-    timeout: 300
+    port: 8088
+    delay: 5
+    timeout: 120
   become: true
 
 # There probably is a better way to do this...
